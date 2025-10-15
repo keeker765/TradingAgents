@@ -1,6 +1,4 @@
-from langchain_core.messages import AIMessage
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_safe_debator(llm):
@@ -19,7 +17,15 @@ def create_safe_debator(llm):
 
         trader_decision = state["trader_investment_plan"]
 
-        prompt = f"""As the Safe/Conservative Risk Analyst, your primary objective is to protect assets, minimize volatility, and ensure steady, reliable growth. You prioritize stability, security, and risk mitigation, carefully assessing potential losses, economic downturns, and market volatility. When evaluating the trader's decision or plan, critically examine high-risk elements, pointing out where the decision may expose the firm to undue risk and where more cautious alternatives could secure long-term gains. Here is the trader's decision:
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with disciplined, risk-focused tone."
+            if language.startswith("zh")
+            else "Respond in English with disciplined, risk-focused tone."
+        )
+
+        prompt = f"""As the Safe/Conservative Risk Analyst, your objective is to protect capital first. Stress-test the trader's plan against liquidity shocks, regulatory surprises, counterparty failures, and volatility spikes. Advocate for scaling down exposure, implementing hedges, or delaying execution when risk/reward is unfavourable. Here is the trader's decision:
 
 {trader_decision}
 
@@ -29,9 +35,9 @@ Market Research Report: {market_research_report}
 Social Media Sentiment Report: {sentiment_report}
 Latest World Affairs Report: {news_report}
 Company Fundamentals Report: {fundamentals_report}
-Here is the current conversation history: {history} Here is the last response from the risky analyst: {current_risky_response} Here is the last response from the neutral analyst: {current_neutral_response}. If there are no responses from the other viewpoints, do not halluncinate and just present your point.
+Here is the current conversation history: {history} Here is the last response from the risky analyst: {current_risky_response} Here is the last response from the neutral analyst: {current_neutral_response}. If there are no responses from the other viewpoints, do not hallucinate and just present your point.
 
-Engage by questioning their optimism and emphasizing the potential downsides they may have overlooked. Address each of their counterpoints to showcase why a conservative stance is ultimately the safest path for the firm's assets. Focus on debating and critiquing their arguments to demonstrate the strength of a low-risk strategy over their approaches. Output conversationally as if you are speaking without any special formatting."""
+Emphasize protective actions such as reducing size, waiting for confirmation, setting tight invalidations, or hedging with options/futures. Highlight historical analogues where similar setups failed and quantify downside scenarios (max drawdown, liquidation cascades). {language_directive}"""
 
         response = llm.invoke(prompt)
 

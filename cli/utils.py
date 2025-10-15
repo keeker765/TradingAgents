@@ -1,7 +1,11 @@
 import questionary
+import typer
+from rich.console import Console
 from typing import List, Optional, Tuple, Dict
 
 from cli.models import AnalystType
+
+console = Console()
 
 ANALYST_ORDER = [
     ("Market Analyst", AnalystType.MARKET),
@@ -272,5 +276,25 @@ def select_llm_provider() -> tuple[str, str]:
     
     display_name, url = choice
     print(f"You selected: {display_name}\tURL: {url}")
-    
+
     return display_name, url
+
+
+def select_report_language() -> str:
+    """Prompt the user to select the language for the final strategy report."""
+
+    options = {"1": "en", "2": "zh"}
+    prompt_text = (
+        "Choose report language:\n"
+        "[1] English\n"
+        "[2] 简体中文\n"
+        "Enter selection"
+    )
+
+    while True:
+        selection = typer.prompt(prompt_text, default="1").strip()
+        if selection in options:
+            return options[selection]
+        if selection.lower() in ("en", "zh"):
+            return selection.lower()
+        console.print("[red]Invalid selection. Please enter 1, 2, en, or zh.[/red]")

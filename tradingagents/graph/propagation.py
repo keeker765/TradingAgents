@@ -11,9 +11,10 @@ from tradingagents.agents.utils.agent_states import (
 class Propagator:
     """Handles state initialization and propagation through the graph."""
 
-    def __init__(self, max_recur_limit=100):
+    def __init__(self, max_recur_limit=100, base_config=None):
         """Initialize with configuration parameters."""
         self.max_recur_limit = max_recur_limit
+        self.base_config = base_config or {}
 
     def create_initial_state(
         self, company_name: str, trade_date: str
@@ -39,6 +40,7 @@ class Propagator:
             "fundamentals_report": "",
             "sentiment_report": "",
             "news_report": "",
+            "report_language": self.base_config.get("report_language", "en"),
         }
 
     def get_graph_args(self) -> Dict[str, Any]:

@@ -3,6 +3,7 @@ from typing import Annotated
 # Import from vendor-specific modules
 from .local import get_YFin_data, get_finnhub_news, get_finnhub_company_insider_sentiment, get_finnhub_company_insider_transactions, get_simfin_balance_sheet, get_simfin_cashflow, get_simfin_income_statements, get_reddit_global_news, get_reddit_company_news
 from .y_finance import get_YFin_data_online, get_stock_stats_indicators_window, get_balance_sheet as get_yfinance_balance_sheet, get_cashflow as get_yfinance_cashflow, get_income_statement as get_yfinance_income_statement, get_insider_transactions as get_yfinance_insider_transactions
+from .crypto import get_crypto_market_profile
 from .google import get_google_news
 from .openai import get_stock_news_openai, get_global_news_openai, get_fundamentals_openai
 from .alpha_vantage import (
@@ -31,7 +32,8 @@ TOOLS_CATEGORIES = {
     "technical_indicators": {
         "description": "Technical analysis indicators",
         "tools": [
-            "get_indicators"
+            "get_indicators",
+            "get_crypto_market_profile",
         ]
     },
     "fundamental_data": {
@@ -75,6 +77,9 @@ VENDOR_METHODS = {
         "yfinance": get_stock_stats_indicators_window,
         "local": get_stock_stats_indicators_window
     },
+    "get_crypto_market_profile": {
+        "yfinance": get_crypto_market_profile,
+    },
     # fundamental_data
     "get_fundamentals": {
         "alpha_vantage": get_alpha_vantage_fundamentals,
@@ -114,6 +119,33 @@ VENDOR_METHODS = {
         "yfinance": get_yfinance_insider_transactions,
         "local": get_finnhub_company_insider_transactions,
     },
+}
+
+
+def _compress_text(payload, max_chars=6000):
+    if payload is None:
+        return payload
+    if isinstance(payload, (list, tuple)):
+        payload = "\n".join(str(item) for item in payload if item)
+    payload_str = str(payload)
+    if len(payload_str) <= max_chars:
+        return payload_str
+
+    lines = [line for line in payload_str.splitlines() if line.strip()]
+    trimmed = []
+    length = 0
+    for line in lines:
+        if length + len(line) + 1 > max_chars:
+            break
+        trimmed.append(line)
+        length += len(line) + 1
+    trimmed.append("... [truncated for context size]")
+    return "\n".join(trimmed)
+
+
+POSTPROCESSORS = {
+    "get_news": _compress_text,
+    "get_global_news": _compress_text,
 }
 
 def get_category_for_method(method: str) -> str:
@@ -238,7 +270,11 @@ def route_to_vendor(method: str, *args, **kwargs):
 
     # Return single result if only one, otherwise concatenate as string
     if len(results) == 1:
-        return results[0]
+        processed = results[0]
     else:
-        # Convert all results to strings and concatenate
-        return '\n'.join(str(result) for result in results)
+        processed = '\n'.join(str(result) for result in results)
+
+    if method in POSTPROCESSORS:
+        processed = POSTPROCESSORS[method](processed)
+
+    return processed

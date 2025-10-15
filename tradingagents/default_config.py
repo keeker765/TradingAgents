@@ -8,6 +8,8 @@ DEFAULT_CONFIG = {
         os.path.abspath(os.path.join(os.path.dirname(__file__), ".")),
         "dataflows/data_cache",
     ),
+    "report_language": os.getenv("TRADINGAGENTS_REPORT_LANGUAGE", "en"),
+    "crypto_default_interval": os.getenv("TRADINGAGENTS_CRYPTO_INTERVAL", "1h"),
     # LLM settings
     "llm_provider": "openai",
     "deep_think_llm": "o4-mini",
@@ -22,8 +24,8 @@ DEFAULT_CONFIG = {
     "data_vendors": {
         "core_stock_apis": "yfinance",       # Options: yfinance, alpha_vantage, local
         "technical_indicators": "yfinance",  # Options: yfinance, alpha_vantage, local
-        "fundamental_data": "alpha_vantage", # Options: openai, alpha_vantage, local
-        "news_data": "alpha_vantage",        # Options: openai, alpha_vantage, google, local
+        "fundamental_data": "openai",        # Options: openai, alpha_vantage, local
+        "news_data": "openai,google",        # Options: openai, alpha_vantage, google, local
     },
     # Tool-level configuration (takes precedence over category-level)
     "tool_vendors": {

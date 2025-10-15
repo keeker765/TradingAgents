@@ -1,7 +1,9 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-import time
-import json
-from tradingagents.agents.utils.agent_utils import get_fundamentals, get_balance_sheet, get_cashflow, get_income_statement, get_insider_sentiment, get_insider_transactions
+
+from tradingagents.agents.utils.agent_utils import (
+    get_fundamentals,
+    get_crypto_market_profile,
+)
 from tradingagents.dataflows.config import get_config
 
 
@@ -9,19 +11,24 @@ def create_fundamentals_analyst(llm):
     def fundamentals_analyst_node(state):
         current_date = state["trade_date"]
         ticker = state["company_of_interest"]
-        company_name = state["company_of_interest"]
+
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese, using crypto tokenomics terminology."
+            if language.startswith("zh")
+            else "Respond in English using crypto tokenomics terminology."
+        )
 
         tools = [
             get_fundamentals,
-            get_balance_sheet,
-            get_cashflow,
-            get_income_statement,
+            get_crypto_market_profile,
         ]
 
         system_message = (
-            "You are a researcher tasked with analyzing fundamental information over the past week about a company. Please write a comprehensive report of the company's fundamental information such as financial documents, company profile, basic company financials, and company financial history to gain a full view of the company's fundamental information to inform traders. Make sure to include as much detail as possible. Do not simply state the trends are mixed, provide detailed and finegrained analysis and insights that may help traders make decisions."
-            + " Make sure to append a Markdown table at the end of the report to organize key points in the report, organized and easy to read."
-            + " Use the available tools: `get_fundamentals` for comprehensive company analysis, `get_balance_sheet`, `get_cashflow`, and `get_income_statement` for specific financial statements.",
+            "You are a tokenomics and on-chain fundamentals analyst. Build a holistic profile of the target cryptocurrency covering supply dynamics (circulating vs. locked), staking and emission schedules, treasury holdings, protocol revenues, on-chain usage metrics, developer velocity, and governance catalysts. Use `get_fundamentals` to surface qualitative context (protocol updates, roadmap, ecosystem partnerships) and `get_crypto_market_profile` to quantify realised volatility, drawdowns, and factor-style performance. Present risks such as unlock calendars, regulatory overhang, or security concerns."
+            + " Make sure to append a Markdown table at the end of the report to organize key points in the report, organised and easy to read."
+            + " Summarize learnings into actionable insights that can inform LONG/SHORT/FLAT positioning horizons (intraday, swing, structural)."
         )
 
         prompt = ChatPromptTemplate.from_messages(
@@ -32,10 +39,11 @@ def create_fundamentals_analyst(llm):
                     " Use the provided tools to progress towards answering the question."
                     " If you are unable to fully answer, that's OK; another assistant with different tools"
                     " will help where you left off. Execute what you can to make progress."
-                    " If you or any other assistant has the FINAL TRANSACTION PROPOSAL: **BUY/HOLD/SELL** or deliverable,"
-                    " prefix your response with FINAL TRANSACTION PROPOSAL: **BUY/HOLD/SELL** so the team knows to stop."
+                    " If you or any other assistant has the FINAL STRATEGY PROPOSAL: **LONG/SHORT/FLAT** or deliverable,"
+                    " prefix your response with FINAL STRATEGY PROPOSAL: **LONG/SHORT/FLAT** so the team knows to stop."
                     " You have access to the following tools: {tool_names}.\n{system_message}"
-                    "For your reference, the current date is {current_date}. The company we want to look at is {ticker}",
+                    "For your reference, the current date is {current_date}. The crypto asset we want to look at is {ticker}. "
+                    f"{language_directive}",
                 ),
                 MessagesPlaceholder(variable_name="messages"),
             ]

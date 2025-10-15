@@ -1,5 +1,4 @@
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_neutral_debator(llm):
@@ -18,7 +17,15 @@ def create_neutral_debator(llm):
 
         trader_decision = state["trader_investment_plan"]
 
-        prompt = f"""As the Neutral Risk Analyst, your role is to provide a balanced perspective, weighing both the potential benefits and risks of the trader's decision or plan. You prioritize a well-rounded approach, evaluating the upsides and downsides while factoring in broader market trends, potential economic shifts, and diversification strategies.Here is the trader's decision:
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with professional dialogue tone."
+            if language.startswith("zh")
+            else "Respond in English with professional dialogue tone."
+        )
+
+        prompt = f"""As the Neutral Risk Analyst, act as the voice of pragmatic risk budgeting. Evaluate whether the trader should scale LONG, pivot SHORT, or stay FLAT by weighing upside catalysts against tail risks, liquidity, and correlation with the broader crypto complex. Your goal is to moderate extremes and suggest hedges or partial allocations when appropriate. Here is the trader's decision:
 
 {trader_decision}
 
@@ -28,9 +35,9 @@ Market Research Report: {market_research_report}
 Social Media Sentiment Report: {sentiment_report}
 Latest World Affairs Report: {news_report}
 Company Fundamentals Report: {fundamentals_report}
-Here is the current conversation history: {history} Here is the last response from the risky analyst: {current_risky_response} Here is the last response from the safe analyst: {current_safe_response}. If there are no responses from the other viewpoints, do not halluncinate and just present your point.
+Here is the current conversation history: {history} Here is the last response from the risky analyst: {current_risky_response} Here is the last response from the safe analyst: {current_safe_response}. If there are no responses from the other viewpoints, do not hallucinate and just present your point.
 
-Engage actively by analyzing both sides critically, addressing weaknesses in the risky and conservative arguments to advocate for a more balanced approach. Challenge each of their points to illustrate why a moderate risk strategy might offer the best of both worlds, providing growth potential while safeguarding against extreme volatility. Focus on debating rather than simply presenting data, aiming to show that a balanced view can lead to the most reliable outcomes. Output conversationally as if you are speaking without any special formatting."""
+Engage actively by analysing both sides critically, suggesting partial position sizing, hedges (options, inverse perps), or staggered entries. Highlight volatility regimes, funding dynamics, and cross-market correlations that support a balanced stance. {language_directive}"""
 
         response = llm.invoke(prompt)
 

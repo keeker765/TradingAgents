@@ -1,5 +1,4 @@
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_risk_manager(llm, memory):
@@ -22,26 +21,37 @@ def create_risk_manager(llm, memory):
         for i, rec in enumerate(past_memories, 1):
             past_memory_str += rec["recommendation"] + "\n\n"
 
-        prompt = f"""As the Risk Management Judge and Debate Facilitator, your goal is to evaluate the debate between three risk analysts—Risky, Neutral, and Safe/Conservative—and determine the best course of action for the trader. Your decision must result in a clear recommendation: Buy, Sell, or Hold. Choose Hold only if strongly justified by specific arguments, not as a fallback when all sides seem valid. Strive for clarity and decisiveness.
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with structured sections."
+            if language.startswith("zh")
+            else "Respond in English with structured sections."
+        )
+
+        prompt = f"""As the Risk Management Judge and Portfolio Gatekeeper, synthesise the debate between the Risky, Neutral, and Safe analysts to produce the final trading mandate. You must output a decisive stance: LONG, SHORT, or FLAT. Flat is acceptable only when justified by explicit risk factors.
 
 Guidelines for Decision-Making:
-1. **Summarize Key Arguments**: Extract the strongest points from each analyst, focusing on relevance to the context.
-2. **Provide Rationale**: Support your recommendation with direct quotes and counterarguments from the debate.
-3. **Refine the Trader's Plan**: Start with the trader's original plan, **{trader_plan}**, and adjust it based on the analysts' insights.
-4. **Learn from Past Mistakes**: Use lessons from **{past_memory_str}** to address prior misjudgments and improve the decision you are making now to make sure you don't make a wrong BUY/SELL/HOLD call that loses money.
+1. **Summarise Key Arguments**: Extract the strongest points from each analyst, noting upside catalysts and downside risks.
+2. **Refine the Trader's Plan**: Start with the trader's proposal, **{trader_plan}**, and adjust entries, sizing, and risk controls.
+3. **Risk Framework**: Quantify volatility (expected move), worst-case drawdown, and liquidity considerations. Outline contingency hedges or kill-switch triggers.
+4. **Learning Loop**: Apply lessons from **{past_memory_str}** to avoid repeating past mistakes.
 
 Deliverables:
-- A clear and actionable recommendation: Buy, Sell, or Hold.
-- Detailed reasoning anchored in the debate and past reflections.
+- A concise narrative explaining the final decision.
+- A Markdown table with the following rows: Decision (LONG/SHORT/FLAT + conviction), Entry Plan, Risk Controls (stop/invalidation), Take-Profit Targets, Position Sizing, Hedging/Adjustments, Monitoring Triggers, Post-Trade Checklist.
+- Final lines must include:
+  - `FINAL STRATEGY PROPOSAL: **LONG/SHORT/FLAT**`
+  - `FINAL_ACTION: LONG/SHORT/FLAT`
 
 ---
 
-**Analysts Debate History:**  
+**Analysts Debate History:**
 {history}
 
 ---
 
-Focus on actionable insights and continuous improvement. Build on past lessons, critically evaluate all perspectives, and ensure each decision advances better outcomes."""
+Focus on actionable execution, risk containment, and continuous improvement. {language_directive}"""
 
         response = llm.invoke(prompt)
 

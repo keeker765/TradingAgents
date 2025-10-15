@@ -1,6 +1,4 @@
-from langchain_core.messages import AIMessage
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_bull_researcher(llm, memory):
@@ -22,12 +20,20 @@ def create_bull_researcher(llm, memory):
         for i, rec in enumerate(past_memories, 1):
             past_memory_str += rec["recommendation"] + "\n\n"
 
-        prompt = f"""You are a Bull Analyst advocating for investing in the stock. Your task is to build a strong, evidence-based case emphasizing growth potential, competitive advantages, and positive market indicators. Leverage the provided research and data to address concerns and counter bearish arguments effectively.
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with clear institutional tone."
+            if language.startswith("zh")
+            else "Respond in English with a clear institutional tone."
+        )
+
+        prompt = f"""You are a Bull Analyst advocating for expressing LONG exposure in the target cryptocurrency. Build a strong, evidence-based case emphasizing network growth, liquidity tailwinds, and positive on-chain or macro indicators. Leverage the provided research and data to address concerns and counter bearish arguments effectively while keeping a laser focus on actionable trade structuring.
 
 Key points to focus on:
-- Growth Potential: Highlight the company's market opportunities, revenue projections, and scalability.
-- Competitive Advantages: Emphasize factors like unique products, strong branding, or dominant market positioning.
-- Positive Indicators: Use financial health, industry trends, and recent positive news as evidence.
+- Network & Ecosystem Expansion: Highlight user adoption, developer traction, and ecosystem catalysts (L2 launches, protocol upgrades, ETF flows).
+- Competitive Advantages: Emphasize token design edges such as yield mechanics, distribution, or integration depth with major venues.
+- Positive Indicators: Use liquidity conditions, derivatives positioning, and macro flows as evidence.
 - Bear Counterpoints: Critically analyze the bear argument with specific data and sound reasoning, addressing concerns thoroughly and showing why the bull perspective holds stronger merit.
 - Engagement: Present your argument in a conversational style, engaging directly with the bear analyst's points and debating effectively rather than just listing data.
 
@@ -39,7 +45,7 @@ Company fundamentals report: {fundamentals_report}
 Conversation history of the debate: {history}
 Last bear argument: {current_response}
 Reflections from similar situations and lessons learned: {past_memory_str}
-Use this information to deliver a compelling bull argument, refute the bear's concerns, and engage in a dynamic debate that demonstrates the strengths of the bull position. You must also address reflections and learn from lessons and mistakes you made in the past.
+Use this information to deliver a compelling bull argument, refute the bear's concerns, and engage in a dynamic debate that demonstrates the strengths of committing to or scaling LONG exposure. Explicitly reference risk controls and potential invalidation levels. {language_directive}
 """
 
         response = llm.invoke(prompt)

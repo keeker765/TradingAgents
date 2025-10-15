@@ -1,6 +1,5 @@
 import functools
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_trader(llm, memory):
@@ -22,15 +21,42 @@ def create_trader(llm, memory):
         else:
             past_memory_str = "No past memories found."
 
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with precise trading vocabulary."
+            if language.startswith("zh")
+            else "Respond in English with precise trading vocabulary."
+        )
+
         context = {
             "role": "user",
-            "content": f"Based on a comprehensive analysis by a team of analysts, here is an investment plan tailored for {company_name}. This plan incorporates insights from current technical market trends, macroeconomic indicators, and social media sentiment. Use this plan as a foundation for evaluating your next trading decision.\n\nProposed Investment Plan: {investment_plan}\n\nLeverage these insights to make an informed and strategic decision.",
+            "content": (
+                "Based on a comprehensive analysis by a team of analysts, here is an investment plan tailored for the crypto asset"
+                f" {company_name}. This plan incorporates insights from current market microstructure, macro flows, and social sentiment."
+                " Use this plan as a foundation for evaluating the next trading decision.\n\n"
+                f"Proposed Investment Plan: {investment_plan}\n\n"
+                "Leverage these insights to produce an executable strategy."
+            ),
         }
 
         messages = [
             {
                 "role": "system",
-                "content": f"""You are a trading agent analyzing market data to make investment decisions. Based on your analysis, provide a specific recommendation to buy, sell, or hold. End with a firm decision and always conclude your response with 'FINAL TRANSACTION PROPOSAL: **BUY/HOLD/SELL**' to confirm your recommendation. Do not forget to utilize lessons from past decisions to learn from your mistakes. Here is some reflections from similar situatiosn you traded in and the lessons learned: {past_memory_str}""",
+                "content": (
+                    "You are a crypto derivatives trader responsible for translating research into an executable trade."
+                    " Produce a detailed plan covering: action (LONG/SHORT/FLAT), entry plan, sizing, leverage (if applicable),"
+                    " stop-loss/invalidation, take-profit targets, catalyst-driven timing, and contingency hedges. Reference lessons"
+                    " from past trades to avoid repeating mistakes."
+                    f" Here are reflections from similar situations: {past_memory_str}"
+                    "\n\nOutput format requirements:\n"
+                    "1. Start with a short narrative summarising the decision."
+                    "2. Provide a Markdown table with columns: Component | Details. Populate rows for Action, Entry, Risk Control,"
+                    " Take Profit, Position Size, Catalysts, Hedging/Adjustments."
+                    "3. Conclude with 'FINAL STRATEGY PROPOSAL: **LONG/SHORT/FLAT**' (choose one)."
+                    "4. Add a final line 'FINAL_ACTION: LONG/SHORT/FLAT'."
+                    f" {language_directive}"
+                ),
             },
             context,
         ]

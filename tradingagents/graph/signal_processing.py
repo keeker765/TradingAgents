@@ -1,5 +1,6 @@
 # TradingAgents/graph/signal_processing.py
 
+import re
 from langchain_openai import ChatOpenAI
 
 
@@ -20,10 +21,14 @@ class SignalProcessor:
         Returns:
             Extracted decision (BUY, SELL, or HOLD)
         """
+        match = re.search(r"FINAL_ACTION\s*:\s*(LONG|SHORT|FLAT)", full_signal, re.IGNORECASE)
+        if match:
+            return match.group(1).upper()
+
         messages = [
             (
                 "system",
-                "You are an efficient assistant designed to analyze paragraphs or financial reports provided by a group of analysts. Your task is to extract the investment decision: SELL, BUY, or HOLD. Provide only the extracted decision (SELL, BUY, or HOLD) as your output, without adding any additional text or information.",
+                "You are an efficient assistant designed to analyze paragraphs or financial reports provided by a group of analysts. Your task is to extract the investment decision: LONG, SHORT, or FLAT. Provide only the extracted decision (LONG, SHORT, or FLAT) as your output, without adding any additional text or information.",
             ),
             ("human", full_signal),
         ]

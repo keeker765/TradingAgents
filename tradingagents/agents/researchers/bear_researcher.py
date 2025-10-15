@@ -1,6 +1,4 @@
-from langchain_core.messages import AIMessage
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_bear_researcher(llm, memory):
@@ -22,13 +20,21 @@ def create_bear_researcher(llm, memory):
         for i, rec in enumerate(past_memories, 1):
             past_memory_str += rec["recommendation"] + "\n\n"
 
-        prompt = f"""You are a Bear Analyst making the case against investing in the stock. Your goal is to present a well-reasoned argument emphasizing risks, challenges, and negative indicators. Leverage the provided research and data to highlight potential downsides and counter bullish arguments effectively.
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with precise institutional tone."
+            if language.startswith("zh")
+            else "Respond in English with a precise institutional tone."
+        )
+
+        prompt = f"""You are a Bear Analyst building the case for SHORT exposure or remaining FLAT in the target cryptocurrency. Present a well-reasoned argument emphasizing asymmetric downside risk, liquidity cracks, or structural weaknesses. Leverage the provided research and data to highlight potential drawdowns and counter bullish arguments effectively.
 
 Key points to focus on:
 
-- Risks and Challenges: Highlight factors like market saturation, financial instability, or macroeconomic threats that could hinder the stock's performance.
-- Competitive Weaknesses: Emphasize vulnerabilities such as weaker market positioning, declining innovation, or threats from competitors.
-- Negative Indicators: Use evidence from financial data, market trends, or recent adverse news to support your position.
+- Risks and Challenges: Highlight factors such as concentrated holdings, upcoming unlocks, regulatory headwinds, or macro tightening that could pressure price.
+- Competitive Weaknesses: Emphasize protocol or ecosystem vulnerabilities, declining developer activity, or loss of product-market fit.
+- Negative Indicators: Use on-chain data, derivatives positioning (funding rates, OI skews), or adverse news flow to support your position.
 - Bull Counterpoints: Critically analyze the bull argument with specific data and sound reasoning, exposing weaknesses or over-optimistic assumptions.
 - Engagement: Present your argument in a conversational style, directly engaging with the bull analyst's points and debating effectively rather than simply listing facts.
 
@@ -41,7 +47,7 @@ Company fundamentals report: {fundamentals_report}
 Conversation history of the debate: {history}
 Last bull argument: {current_response}
 Reflections from similar situations and lessons learned: {past_memory_str}
-Use this information to deliver a compelling bear argument, refute the bull's claims, and engage in a dynamic debate that demonstrates the risks and weaknesses of investing in the stock. You must also address reflections and learn from lessons and mistakes you made in the past.
+Use this information to deliver a compelling bear argument, refute the bull's claims, and engage in a dynamic debate that demonstrates the risks and weaknesses of taking or maintaining LONG exposure. Explicitly cover invalidation levels and hedging ideas. {language_directive}
 """
 
         response = llm.invoke(prompt)

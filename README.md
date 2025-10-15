@@ -51,6 +51,13 @@
 
 TradingAgents is a multi-agent trading framework that mirrors the dynamics of real-world trading firms. By deploying specialized LLM-powered agents: from fundamental analysts, sentiment experts, and technical analysts, to trader, risk management team, the platform collaboratively evaluates market conditions and informs trading decisions. Moreover, these agents engage in dynamic discussions to pinpoint the optimal strategy.
 
+### 🚀 Crypto-First Enhancements
+
+- **Digital-Asset Native Tooling**: Market analysts can now call a dedicated `get_crypto_market_profile` tool that engineers realised volatility, drawdown, and momentum diagnostics tailored to 24/7 crypto markets.
+- **On-Chain & Tokenomics Research**: Fundamental analysts pivot toward supply schedules, staking mechanics, protocol revenues, and governance catalysts, pairing qualitative context with quantitative factor data.
+- **Sentiment & News Compression**: Social and news researchers aggregate Crypto Twitter, Telegram, Discord, and macro catalysts while automatically deduplicating long feeds to stay within context limits.
+- **Actionable Final Strategy**: The trading desk outputs concrete LONG/SHORT/FLAT playbooks with entry, exit, risk controls, hedging, and conviction levels. Final reports can be generated in **English or Simplified Chinese** via the CLI.
+
 <p align="center">
   <img src="assets/schema.png" style="width: 100%; height: auto;">
 </p>
@@ -150,6 +157,27 @@ An interface will appear showing results as they load, letting you track the age
 <p align="center">
   <img src="assets/cli/cli_transaction.png" width="100%" style="display: inline-block; margin: 0 2%;">
 </p>
+
+### Offline Crypto Simulation Demo
+
+If you want to quickly gauge how the crypto-optimised pipeline behaves without
+LLM/API keys, you can run the deterministic simulation located in
+`experiments/run_crypto_simulation.py`. The script analyses the last 30 days of
+price action, generates a compact market profile, and outputs a bilingual
+strategy recommendation that respects the `FINAL_ACTION` contract.
+
+```bash
+python experiments/run_crypto_simulation.py BTC-USD --end-date 2025-10-14 --look-back 30 --language zh
+```
+
+The simulation defaults to Simplified Chinese reporting; pass `--language en`
+for English output. When network access to Yahoo Finance is restricted, the
+script automatically falls back to offline CSV snapshots stored under
+`assets/offline_crypto/`. To use your own cached data, drop a file named after
+the trading pair (for example `ETH-USD.csv`) into that directory with
+`Date,Open,High,Low,Close,Volume` columns. A sample output is available at
+`examples/crypto_reports/crypto_simulation_BTC-USD_2025-10-14_zh.md`, built
+from the synthetic BTC-USD candles bundled in `assets/offline_crypto/BTC-USD.csv`.
 
 ## TradingAgents Package
 

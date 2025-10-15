@@ -113,7 +113,7 @@ class MessageBuffer:
                 "fundamentals_report": "Fundamentals Analysis",
                 "investment_plan": "Research Team Decision",
                 "trader_investment_plan": "Trading Team Plan",
-                "final_trade_decision": "Portfolio Management Decision",
+                "final_trade_decision": "Portfolio Strategy Decision",
             }
             self.current_report = (
                 f"### {section_titles[latest_section]}\n{latest_content}"
@@ -432,7 +432,7 @@ def get_user_selections():
     # Step 1: Ticker symbol
     console.print(
         create_question_box(
-            "Step 1: Ticker Symbol", "Enter the ticker symbol to analyze", "SPY"
+            "Step 1: Crypto Asset Symbol", "Enter the spot or perpetual symbol to analyse", "BTC-USD"
         )
     )
     selected_ticker = get_ticker()
@@ -484,6 +484,14 @@ def get_user_selections():
     selected_shallow_thinker = select_shallow_thinking_agent(selected_llm_provider)
     selected_deep_thinker = select_deep_thinking_agent(selected_llm_provider)
 
+    # Step 7: Report language
+    console.print(
+        create_question_box(
+            "Step 7: Report Language", "Choose the language for the final strategy report", "English"
+        )
+    )
+    report_language = select_report_language()
+
     return {
         "ticker": selected_ticker,
         "analysis_date": analysis_date,
@@ -493,12 +501,13 @@ def get_user_selections():
         "backend_url": backend_url,
         "shallow_thinker": selected_shallow_thinker,
         "deep_thinker": selected_deep_thinker,
+        "report_language": report_language,
     }
 
 
 def get_ticker():
     """Get ticker symbol from user input."""
-    return typer.prompt("", default="SPY")
+    return typer.prompt("", default="BTC-USD")
 
 
 def get_analysis_date():
@@ -699,11 +708,11 @@ def display_complete_report(final_state):
                 Panel(
                     Panel(
                         Markdown(risk_state["judge_decision"]),
-                        title="Portfolio Manager",
+                        title="Portfolio Strategy",
                         border_style="blue",
                         padding=(1, 2),
                     ),
-                    title="V. Portfolio Manager Decision",
+                    title="V. Final Strategy Decision",
                     border_style="green",
                     padding=(1, 2),
                 )
@@ -747,6 +756,7 @@ def run_analysis():
     config["deep_think_llm"] = selections["deep_thinker"]
     config["backend_url"] = selections["backend_url"]
     config["llm_provider"] = selections["llm_provider"].lower()
+    config["report_language"] = selections["report_language"]
 
     # Initialize the graph
     graph = TradingAgentsGraph(
@@ -815,6 +825,10 @@ def run_analysis():
         message_buffer.add_message(
             "System",
             f"Selected analysts: {', '.join(analyst.value for analyst in selections['analysts'])}",
+        )
+        message_buffer.add_message(
+            "System",
+            f"Final report language: {'中文' if selections['report_language'] == 'zh' else 'English'}",
         )
         update_display(layout)
 

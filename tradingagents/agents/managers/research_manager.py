@@ -1,5 +1,4 @@
-import time
-import json
+from tradingagents.dataflows.config import get_config
 
 
 def create_research_manager(llm, memory):
@@ -19,16 +18,25 @@ def create_research_manager(llm, memory):
         for i, rec in enumerate(past_memories, 1):
             past_memory_str += rec["recommendation"] + "\n\n"
 
-        prompt = f"""As the portfolio manager and debate facilitator, your role is to critically evaluate this round of debate and make a definitive decision: align with the bear analyst, the bull analyst, or choose Hold only if it is strongly justified based on the arguments presented.
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with structured bullet points."
+            if language.startswith("zh")
+            else "Respond in English with structured bullet points."
+        )
 
-Summarize the key points from both sides concisely, focusing on the most compelling evidence or reasoning. Your recommendation—Buy, Sell, or Hold—must be clear and actionable. Avoid defaulting to Hold simply because both sides have valid points; commit to a stance grounded in the debate's strongest arguments.
+        prompt = f"""As the portfolio manager and debate facilitator, convert the analysts' discussion into a concrete crypto trading playbook. You must choose one of three directions: LONG, SHORT, or FLAT. Hold/FLAT is only acceptable when clearly justified by catalysts or lack thereof.
 
-Additionally, develop a detailed investment plan for the trader. This should include:
+Summarize the highest conviction data from both sides and translate them into an actionable plan containing:
+- Recommendation: Explicitly state LONG/SHORT/FLAT and the conviction level (High/Medium/Low).
+- Entry Plan: Price zones or execution triggers (spot, perps, options) with timing (immediate, staged, conditional).
+- Risk Controls: Stop-loss or invalidation levels, max loss tolerance, and hedge ideas if applicable.
+- Take-Profit Targets: Primary and stretch targets with rationale (liquidity zones, fib levels, funding normalization, etc.).
+- Position Sizing: Suggested notional or percentage of capital, factoring volatility and liquidity.
+- Catalyst Timeline: Upcoming events that could accelerate or negate the thesis (macro prints, unlocks, governance votes).
 
-Your Recommendation: A decisive stance supported by the most convincing arguments.
-Rationale: An explanation of why these arguments lead to your conclusion.
-Strategic Actions: Concrete steps for implementing the recommendation.
-Take into account your past mistakes on similar situations. Use these insights to refine your decision-making and ensure you are learning and improving. Present your analysis conversationally, as if speaking naturally, without special formatting. 
+Integrate the reflections from similar past trades to avoid repeating mistakes. Present the output as a concise narrative followed by a Markdown table capturing the fields above so downstream agents can parse it easily. {language_directive}
 
 Here are your past reflections on mistakes:
 \"{past_memory_str}\"

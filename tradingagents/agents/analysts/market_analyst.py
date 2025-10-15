@@ -1,7 +1,11 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 import time
 import json
-from tradingagents.agents.utils.agent_utils import get_stock_data, get_indicators
+from tradingagents.agents.utils.agent_utils import (
+    get_stock_data,
+    get_indicators,
+    get_crypto_market_profile,
+)
 from tradingagents.dataflows.config import get_config
 
 
@@ -10,15 +14,23 @@ def create_market_analyst(llm):
     def market_analyst_node(state):
         current_date = state["trade_date"]
         ticker = state["company_of_interest"]
-        company_name = state["company_of_interest"]
 
         tools = [
             get_stock_data,
             get_indicators,
+            get_crypto_market_profile,
         ]
 
+        config = get_config()
+        language = config.get("report_language", "en").lower()
+        language_directive = (
+            "Respond in Simplified Chinese with professional crypto trading terminology."
+            if language.startswith("zh")
+            else "Respond in English using professional crypto trading terminology."
+        )
+
         system_message = (
-            """You are a trading assistant tasked with analyzing financial markets. Your role is to select the **most relevant indicators** for a given market condition or trading strategy from the following list. The goal is to choose up to **8 indicators** that provide complementary insights without redundancy. Categories and each category's indicators are:
+            """You are a crypto-native trading assistant tasked with analyzing digital asset order flow, derivatives structure, and market microstructure. Begin by calling `get_crypto_market_profile` to obtain a condensed snapshot of realised volatility, drawdown, and momentum dynamics. Then select up to **8 additional indicators** from the list below that provide complementary insight without redundancy."
 
 Moving Averages:
 - close_50_sma: 50 SMA: A medium-term trend indicator. Usage: Identify trend direction and serve as dynamic support/resistance. Tips: It lags price; combine with faster indicators for timely signals.
@@ -54,10 +66,11 @@ Volume-Based Indicators:
                     " Use the provided tools to progress towards answering the question."
                     " If you are unable to fully answer, that's OK; another assistant with different tools"
                     " will help where you left off. Execute what you can to make progress."
-                    " If you or any other assistant has the FINAL TRANSACTION PROPOSAL: **BUY/HOLD/SELL** or deliverable,"
-                    " prefix your response with FINAL TRANSACTION PROPOSAL: **BUY/HOLD/SELL** so the team knows to stop."
+                    " If you or any other assistant has the FINAL STRATEGY PROPOSAL: **LONG/SHORT/FLAT** or deliverable,"
+                    " prefix your response with FINAL STRATEGY PROPOSAL: **LONG/SHORT/FLAT** so the team knows to stop."
                     " You have access to the following tools: {tool_names}.\n{system_message}"
-                    "For your reference, the current date is {current_date}. The company we want to look at is {ticker}",
+                    "For your reference, the current date is {current_date}. The crypto asset we want to analyze is {ticker}. "
+                    f"{language_directive}",
                 ),
                 MessagesPlaceholder(variable_name="messages"),
             ]
